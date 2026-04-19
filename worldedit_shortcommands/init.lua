@@ -1,17 +1,14 @@
 --provides shorter names for the commands in `worldedit_commands`
 
 worldedit.alias_command = function(alias, original)
-	if not worldedit.registered_commands[original] then
-		minetest.log("error", "worldedit_shortcommands: original " .. original .. " does not exist")
-		return
-	end
-	if minetest.chatcommands["/" .. alias] then
-		minetest.log("error", "worldedit_shortcommands: alias " .. alias .. " already exists")
-		return
-	end
-
-	minetest.register_chatcommand("/" .. alias, minetest.chatcommands["/" .. original])
-	worldedit.registered_commands[alias] = worldedit.registered_commands[original]
+	local def = worldedit.registered_commands[original]
+	worldedit.registered_commands[alias] = def
+	minetest.register_chatcommand(alias, {
+		privs = def.privs,
+		params = def.params,
+		description = def.description,
+		func = def.handler_func,
+	})
 end
 
 worldedit.alias_command("i", "inspect")

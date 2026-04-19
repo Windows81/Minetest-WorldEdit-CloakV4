@@ -136,11 +136,11 @@ end
 
 -- This has the same behaviour as the player invoking the chat command
 local function execute_worldedit_command(command_name, player_name, params)
-	local chatcmd = minetest.registered_chatcommands["/" .. command_name]
+	local chatcmd = worldedit.registered_commands[command_name]
 	assert(chatcmd, "unknown command: " .. command_name)
 	local _, msg = chatcmd.func(player_name, params)
 	if msg then
-		minetest.chat_send_player(player_name, msg)
+		minetest.send_chat_message(msg)
 	end
 end
 

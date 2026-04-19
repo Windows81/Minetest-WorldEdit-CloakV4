@@ -18,13 +18,11 @@ worldedit.version_string = string.format("%d.%d", ver.major, ver.minor)
 local path = minetest.get_modpath(minetest.get_current_modname())
 
 local function load_module(path)
-	local file = io.open(path, "r")
-	if not file then return end
-	file:close()
-	return dofile(path)
+	return pcall(dofile, path)
 end
 
 dofile(path .. "/common.lua")
+load_module(path .. "/voxelarea.lua")
 load_module(path .. "/manipulations.lua")
 load_module(path .. "/primitives.lua")
 load_module(path .. "/transformations.lua")

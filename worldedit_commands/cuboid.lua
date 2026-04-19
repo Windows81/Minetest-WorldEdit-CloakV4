@@ -220,10 +220,6 @@ worldedit.register_command("cubeapply", {
 	end,
 	func = function(name, sidex, sidey, sidez, cmd, parsed)
 		local cmddef = assert(worldedit.registered_commands[cmd])
-		local success, missing_privs = minetest.check_player_privs(name, cmddef.privs)
-		if not success then
-			return false, S("Missing privileges: @1", table.concat(missing_privs, ", "))
-		end
 
 		-- update region to be the cuboid the user wanted
 		local half = vector.divide(vector.new(sidex, sidey, sidez), 2)

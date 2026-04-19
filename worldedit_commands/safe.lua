@@ -24,20 +24,20 @@ local function safe_region(name, count, callback)
 	local no_cmd = minetest.colorize("#0ff", "//n")
 	local msg = S("WARNING: this operation could affect up to @1 nodes; type @2 to continue or @3 to cancel",
 		count_str, yes_cmd, no_cmd)
-	worldedit.player_notify(name, msg, "info")
+	worldedit.player_notify(msg, "info")
 end
 
 local function reset_pending(name)
 	safe_region_callback[name] = nil
 end
 
-minetest.register_chatcommand("/y", {
+minetest.register_chatcommand("y", {
 	params = "",
 	description = S("Confirm a pending operation"),
 	func = function(name)
 		local callback = safe_region_callback[name]
 		if not callback then
-			worldedit.player_notify(name, S("no operation pending"), "error")
+			worldedit.player_notify(S("no operation pending"), "error")
 			return
 		end
 
@@ -46,12 +46,12 @@ minetest.register_chatcommand("/y", {
 	end,
 })
 
-minetest.register_chatcommand("/n", {
+minetest.register_chatcommand("n", {
 	params = "",
 	description = S("Abort a pending operation"),
 	func = function(name)
 		if not safe_region_callback[name] then
-			worldedit.player_notify(name, S("no operation pending"), "error")
+			worldedit.player_notify(S("no operation pending"), "error")
 			return
 		end
 

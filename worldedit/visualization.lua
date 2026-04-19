@@ -1,6 +1,7 @@
 --- Functions for visibly hiding nodes
 -- @module worldedit.visualization
 
+--[[
 minetest.register_node("worldedit:placeholder", {
 	drawtype = "airlike",
 	paramtype = "light",
@@ -10,6 +11,7 @@ minetest.register_node("worldedit:placeholder", {
 	walkable = false,
 	groups = {not_in_creative_inventory=1},
 })
+]]
 
 --- Hides all nodes in a region defined by positions `pos1` and `pos2` by
 -- non-destructively replacing them with invisible nodes.

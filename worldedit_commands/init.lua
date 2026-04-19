@@ -1,9 +1,10 @@
 local S = minetest.get_translator("worldedit_commands")
 
-minetest.register_privilege("worldedit", S("Can use WorldEdit commands"))
+-- minetest.register_privilege("worldedit", S("Can use WorldEdit commands"))
 
 worldedit.pos1 = {}
 worldedit.pos2 = {}
+worldedit.default_key = "USER"
 
 
 local safe_region, reset_pending = dofile(minetest.get_modpath("worldedit_commands") .. "/safe.lua")
@@ -34,19 +35,20 @@ local function compare_state(state, old_state)
 	return true
 end
 
-local function chatcommand_handler(cmd_name, name, param)
+local function chatcommand_handler(cmd_name, param)
+	local key = worldedit.default_key
 	local def = assert(worldedit.registered_commands[cmd_name])
 
 	if def.require_pos == 2 then
-		local pos1, pos2 = worldedit.pos1[name], worldedit.pos2[name]
+		local pos1, pos2 = worldedit.pos1[key], worldedit.pos2[key]
 		if pos1 == nil or pos2 == nil then
-			worldedit.player_notify(name, S("no region selected"), "error")
+			worldedit.player_notify(S("no region selected"), "error")
 			return
 		end
 	elseif def.require_pos == 1 then
-		local pos1 = worldedit.pos1[name]
+		local pos1 = worldedit.pos1[key]
 		if pos1 == nil then
-			worldedit.player_notify(name, S("no position 1 selected"), "error")
+			worldedit.player_notify(S("no position 1 selected"), "error")
 			return
 		end
 	end
@@ -55,14 +57,14 @@ local function chatcommand_handler(cmd_name, name, param)
 	local parsed = {def.parse(param)}
 	local success = table.remove(parsed, 1)
 	if not success then
-		worldedit.player_notify(name, parsed[1] or S("invalid usage"), "error")
+		worldedit.player_notify(parsed[1] or S("invalid usage"), "error")
 		return
 	end
 
 	local run = function()
-		local ok, msg = def.func(name, unpack(parsed))
+		local ok, msg = def.func(key, unpack(parsed))
 		if msg then
-			worldedit.player_notify(name, msg, ok and "ok" or "error")
+			worldedit.player_notify(msg, ok and "ok" or "error")
 		end
 	end
 
@@ -72,12 +74,12 @@ local function chatcommand_handler(cmd_name, name, param)
 		return
 	end
 
-	local count = def.nodes_needed(name, unpack(parsed))
-	local old_state = copy_state(def.require_pos, name)
-	safe_region(name, count, function()
-		local state = copy_state(def.require_pos, name)
+	local count = def.nodes_needed(key, unpack(parsed))
+	local old_state = copy_state(def.require_pos, key)
+	safe_region(key, count, function()
+		local state = copy_state(def.require_pos, key)
 		if not compare_state(state, old_state) then
-			worldedit.player_notify(name, S("ERROR: the operation was cancelled because the region has changed."), "error")
+			worldedit.player_notify(S("ERROR: the operation was cancelled because the region has changed."), "error")
 			return
 		end
 
@@ -126,6 +128,10 @@ function worldedit.register_command(name, def)
 	assert(def.nodes_needed == nil or type(def.nodes_needed) == "function")
 	assert(def.func)
 
+	def.handler_func = function(param)
+		return chatcommand_handler(name, param)
+	end
+
 	-- for development
 	--[[if def.require_pos == 2 and not def.nodes_needed then
 		minetest.log("warning", "//" .. name .. " might be missing nodes_needed")
@@ -134,15 +140,13 @@ function worldedit.register_command(name, def)
 	-- disable further modification
 	setmetatable(def, {__newindex = function() end})
 
-	minetest.register_chatcommand("/" .. name, {
+	worldedit.registered_commands[name] = def
+	minetest.register_chatcommand(name, {
 		privs = def.privs,
 		params = def.params,
 		description = def.description,
-		func = function(player_name, param)
-			return chatcommand_handler(name, player_name, param)
-		end,
+		func = def.handler_func,
 	})
-	worldedit.registered_commands[name] = def
 end
 
 -- Notifies a player of something related to WorldEdit.
@@ -154,7 +158,7 @@ end
 -- @param name Name of player
 -- @param message Message text
 -- @param typ Type of message (optional but strongly recommend)
-function worldedit.player_notify(name, message, typ)
+function worldedit.player_notify(message, typ)
 	local t = {
 		"WorldEdit",
 		"-!-",
@@ -165,14 +169,14 @@ function worldedit.player_notify(name, message, typ)
 	elseif typ == "ok" then
 		t[2] = minetest.colorize("#2f2", t[2])
 	end
-	minetest.chat_send_player(name, table.concat(t, " "))
+	minetest.send_chat_message(table.concat(t, " "))
 end
 
 -- Determines the axis in which a player is facing
 -- @return axis ("x", "y", or "z") and the sign (1 or -1)
 -- @note Not part of API
-function worldedit.player_axis(name)
-	local player = minetest.get_player_by_name(name)
+function worldedit.player_axis()
+	local player = minetest.localplayer
 	if not player then
 		-- we promised to return something valid...
 		return "y", -1
@@ -207,7 +211,7 @@ worldedit.valid_directions = setmetatable({
 -- Accepts a valid directions as above
 -- @return axis ("x", "y", or "z") and the sign (1 or -1) *or* nil for invalid combinations
 -- @note Not part of API
-worldedit.player_direction = function(name, str)
+worldedit.player_direction = function(str)
 	if str == "x" or str == "y" or str == "z" then
 		return str, 1
 	elseif str == "up" then
@@ -216,7 +220,7 @@ worldedit.player_direction = function(name, str)
 		return "y", -1
 	end
 
-	local axis, dir = worldedit.player_axis(name)
+	local axis, dir = worldedit.player_axis()
 
 	if str == "?" then
 		return axis, dir
@@ -250,7 +254,7 @@ end
 -- @note Not part of API
 function worldedit.parse_coordinates(x, y, z, player_name)
 	local relpos
-	local player = minetest.get_player_by_name(player_name or "")
+	local player = minetest.localplayer
 	if player then
 		relpos = player:get_pos()
 	end
@@ -268,109 +272,12 @@ worldedit.register_command("about", {
 	params = "",
 	description = S("Get information about the WorldEdit mod"),
 	func = function(name)
-		worldedit.player_notify(name, S("WorldEdit @1"..
+		worldedit.player_notify(S("WorldEdit @1"..
 			" is available on this server. Type @2 to get a list of "..
 			"commands, or find more information at @3",
-			worldedit.version_string, minetest.colorize("#0ff", "//help"),
+			worldedit.version_string, minetest.colorize("#0ff", ".help"),
 			"https://github.com/Uberi/Minetest-WorldEdit"
 		), "info")
-	end,
-})
-
--- initially copied from builtin/chatcommands.lua
-local function help_command(name, param)
-	local function format_help_line(cmd, def, follow_alias)
-		local msg = minetest.colorize("#0ff", "//"..cmd)
-		if def.name ~= cmd then
-			msg = msg .. ": " .. S("alias to @1",
-				minetest.colorize("#0ff", "//"..def.name))
-			if follow_alias then
-				msg = msg .. "\n" .. format_help_line(def.name, def)
-			end
-		else
-			if def.params and def.params ~= "" then
-				msg = msg .. " " .. def.params
-			end
-			if def.description and def.description ~= "" then
-				msg = msg .. ": " .. def.description
-			end
-		end
-		return msg
-	end
-	-- @param cmds list of {cmd, def}
-	local function sort_cmds(cmds)
-		table.sort(cmds, function(c1, c2)
-			local cmd1, cmd2 = c1[1], c2[1]
-			local def1, def2 = c1[2], c2[2]
-			-- by category (this puts the empty category first)
-			if def1.category ~= def2.category then
-				return def1.category < def2.category
-			end
-			-- put aliases last
-			if (cmd1 ~= def1.name) ~= (cmd2 ~= def2.name) then
-				return cmd2 ~= def2.name
-			end
-			-- then by name
-			return c1[1] < c2[1]
-		end)
-	end
-
-	if not minetest.check_player_privs(name, "worldedit") then
-		return false, S("You are not allowed to use any WorldEdit commands.")
-	end
-	if param == "" then
-		local list = {}
-		for cmd, def in pairs(worldedit.registered_commands) do
-			if minetest.check_player_privs(name, def.privs) then
-				list[#list + 1] = cmd
-			end
-		end
-		table.sort(list)
-		local help = minetest.colorize("#0ff", "//help")
-		return true, S("Available commands: @1@n"
-				.. "Use '@2' to get more information,"
-				.. " or '@3' to list everything.",
-				table.concat(list, " "), help .. " <cmd>", help .. " all")
-	elseif param == "all" then
-		local cmds = {}
-		for cmd, def in pairs(worldedit.registered_commands) do
-			if minetest.check_player_privs(name, def.privs) then
-				cmds[#cmds + 1] = {cmd, def}
-			end
-		end
-		sort_cmds(cmds)
-		local list = {}
-		local last_cat = ""
-		for _, e in ipairs(cmds) do
-			if e[2].category ~= last_cat then
-				last_cat = e[2].category
-				list[#list + 1] = "---- " .. last_cat
-			end
-			list[#list + 1] = format_help_line(e[1], e[2])
-		end
-		return true, S("Available commands:@n") .. table.concat(list, "\n")
-	else
-		local def = worldedit.registered_commands[param]
-		if not def then
-			return false, S("Command not available: ") .. param
-		else
-			return true, format_help_line(param, def, true)
-		end
-	end
-end
-
-worldedit.register_command("help", {
-	privs = {},
-	params = "[all/<cmd>]",
-	description = S("Get help for WorldEdit commands"),
-	parse = function(param)
-		return true, param
-	end,
-	func = function(name, param)
-		local ok, msg = help_command(name, param)
-		if msg then
-			worldedit.player_notify(name, msg, ok and "info" or "error")
-		end
 	end,
 })
 
@@ -396,7 +303,7 @@ do
 	local modpath = minetest.get_modpath("worldedit_commands")
 	for _, name in ipairs({
 		"code", "cuboid_funcs", "cuboid", "manipulations", "marker", "nodename",
-		"primitives", "region", "schematics", "transform", "wand"
+		"primitives", "region", "schematics", "transform"
 	}) do
 		dofile(modpath .. "/" .. name .. ".lua")
 	end

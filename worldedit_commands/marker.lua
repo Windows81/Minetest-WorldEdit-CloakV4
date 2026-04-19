@@ -118,6 +118,7 @@ worldedit.marker_update = function(name)
 	worldedit.mark_region(name)
 end
 
+--[[
 minetest.register_entity(":worldedit:pos1", {
 	initial_properties = {
 		visual = "cube",
@@ -198,4 +199,4 @@ minetest.register_entity(":worldedit:region_cube", {
 		return false, false, {} -- don't damage or knockback
 	end,
 })
-
+]]

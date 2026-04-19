@@ -67,7 +67,7 @@ function worldedit.keep_loaded(pos1, pos2)
 		-- same effect but without unnecessary data copying
 		minetest.load_area(pos1, pos2)
 	else
-		local manip = minetest.get_voxel_manip()
+		local manip = worldedit.get_voxel_manip()
 		manip:read_from_map(pos1, pos2)
 	end
 end

@@ -41,7 +41,7 @@ Example:
 
 worldedit.register_gui_handler = function(identifier, handler)
 	local enabled = true
-	minetest.register_on_player_receive_fields(function(player, formname, fields)
+	minetest.register_on_formspec_input(function(player, formname, fields)
 		if not enabled or formname ~= "" or fields.worldedit_gui then return false end
 		enabled = false
 		minetest.after(0.2, function() enabled = true end)
@@ -49,7 +49,7 @@ worldedit.register_gui_handler = function(identifier, handler)
 
 		--ensure the player has permission to perform the action
 		local entry = worldedit.pages[identifier]
-		if entry and minetest.check_player_privs(name, entry.privs) then
+		if entry then
 			return handler(name, fields)
 		end
 		return false
@@ -81,18 +81,15 @@ if minetest.global_exists("unified_inventory") then -- unified inventory install
 		type = "image",
 		image = "inventory_plus_worldedit_gui.png",
 		tooltip = "Edit your World!",
-		condition = function(player)
-			return minetest.check_player_privs(player:get_player_name(), {worldedit=true})
-		end,
 	})
 
-	minetest.register_on_player_receive_fields(function(player, formname, fields)
+	minetest.register_on_formspec_input(function(player, formname, fields)
 		local name = player:get_player_name()
 		if fields.worldedit_gui then --main page
 			worldedit.show_page(name, "worldedit_gui")
 			return true
 		elseif fields.worldedit_gui_exit then --return to original page
-			local player = minetest.get_player_by_name(name)
+			local player = minetest.localplayer
 			if player then
 				unified_inventory.set_inventory_formspec(player, "craft")
 			end
@@ -102,22 +99,19 @@ if minetest.global_exists("unified_inventory") then -- unified inventory install
 	end)
 
 	worldedit.show_page = function(name, page)
-		local player = minetest.get_player_by_name(name)
+		local player = minetest.localplayer
 		if player then
 			player:set_inventory_formspec(get_formspec(name, page))
 		end
 	end
 elseif minetest.global_exists("inventory_plus") then -- inventory++ installed
 	minetest.register_on_joinplayer(function(player)
-		local can_worldedit = minetest.check_player_privs(player:get_player_name(), {worldedit=true})
-		if can_worldedit then
-			inventory_plus.register_button(player, "worldedit_gui", "WorldEdit")
-		end
+		inventory_plus.register_button(player, "worldedit_gui", "WorldEdit")
 	end)
 
 	--show the form when the button is pressed and hide it when done
 	local gui_player_formspecs = {}
-	minetest.register_on_player_receive_fields(function(player, formname, fields)
+	minetest.register_on_formspec_input(function(player, formname, fields)
 		local name = player:get_player_name()
 		if fields.worldedit_gui then --main page
 			gui_player_formspecs[name] = player:get_inventory_formspec()
@@ -133,7 +127,7 @@ elseif minetest.global_exists("inventory_plus") then -- inventory++ installed
 	end)
 
 	worldedit.show_page = function(name, page)
-		local player = minetest.get_player_by_name(name)
+		local player = minetest.localplayer
 		if player then
 			inventory_plus.set_inventory_formspec(player, get_formspec(name, page))
 		end
@@ -192,7 +186,7 @@ elseif minetest.global_exists("sfinv") then -- sfinv installed
 	local orig_get = sfinv.pages["sfinv:crafting"].get
 	sfinv.override_page("sfinv:crafting", {
 		get = function(self, player, context)
-			local can_worldedit = minetest.check_player_privs(player, {worldedit=true})
+			local can_worldedit = true
 			local fs = orig_get(self, player, context)
 			return fs .. (can_worldedit and "image_button[0,0;1,1;inventory_plus_worldedit_gui.png;worldedit_gui;]" ..
 				"tooltip[worldedit_gui;Edit your World!]" or "")
@@ -200,7 +194,7 @@ elseif minetest.global_exists("sfinv") then -- sfinv installed
 	})
 
 	--show the form when the button is pressed and hide it when done
-	minetest.register_on_player_receive_fields(function(player, formname, fields)
+	minetest.register_on_formspec_input(function(player, formname, fields)
 		if fields.worldedit_gui then --main page
 			worldedit.show_page(player:get_player_name(), "worldedit_gui")
 			return true
@@ -212,7 +206,7 @@ elseif minetest.global_exists("sfinv") then -- sfinv installed
 	end)
 
 	worldedit.show_page = function(name, page)
-		local player = minetest.get_player_by_name(name)
+		local player = minetest.localplayer
 		if player then
 			player:set_inventory_formspec(get_formspec(name, page))
 		end
@@ -261,12 +255,6 @@ worldedit.register_gui_function("worldedit_gui", {
 worldedit.register_gui_handler("worldedit_gui", function(name, fields)
 	for identifier, entry in pairs(worldedit.pages) do --check for WorldEdit GUI main formspec button selection
 		if fields[identifier] and identifier ~= "worldedit_gui" then
-			--ensure player has permission to perform action
-			local has_privs, missing_privs = minetest.check_player_privs(name, entry.privs)
-			if not has_privs then
-				worldedit.player_notify(name, "you are not allowed to use this function (missing privileges: " .. table.concat(missing_privs, ", ") .. ")", "error")
-				return false
-			end
 			if entry.on_select then
 				entry.on_select(name)
 			end

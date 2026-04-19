@@ -19,15 +19,15 @@ worldedit.register_command("inspect", {
 	func = function(name, enable)
 		if enable then
 			worldedit.inspect[name] = true
-			local axis, sign = worldedit.player_axis(name)
-			worldedit.player_notify(name, S(
+			local axis, sign = worldedit.player_axis()
+			worldedit.player_notify(S(
 				"inspector: inspection enabled for @1, currently facing the @2 axis",
 				name,
 				axis .. (sign > 0 and "+" or "-")
 			), "info")
 		else
 			worldedit.inspect[name] = nil
-			worldedit.player_notify(name, S("inspector: inspection disabled"), "info")
+			worldedit.player_notify(S("inspector: inspection disabled"), "info")
 		end
 	end,
 })
@@ -48,10 +48,10 @@ local function get_node_rlight(pos)
 	return ret
 end
 
-minetest.register_on_punchnode(function(pos, node, puncher)
-	local name = puncher:get_player_name()
+minetest.register_on_punchnode(function(pos, node)
+	local name = worldedit.default_key
 	if worldedit.inspect[name] then
-		local axis, sign = worldedit.player_axis(name)
+		local axis, sign = worldedit.player_axis()
 		local message = S(
 			"inspector: @1 at @2 (param1=@3, param2=@4, received light=@5) punched facing the @6 axis",
 			node.name,
@@ -61,7 +61,7 @@ minetest.register_on_punchnode(function(pos, node, puncher)
 			get_node_rlight(pos),
 			axis .. (sign > 0 and "+" or "-")
 		)
-		worldedit.player_notify(name, message, "info")
+		worldedit.player_notify(message, "info")
 	end
 end)
 
@@ -98,7 +98,7 @@ local function set_pos1(name, pos)
 	pos = vector.round(pos)
 	worldedit.pos1[name] = pos
 	worldedit.mark_pos1(name)
-	worldedit.player_notify(name, S("position @1 set to @2", 1, minetest.pos_to_string(pos)), "ok")
+	worldedit.player_notify(S("position @1 set to @2", 1, minetest.pos_to_string(pos)), "ok")
 end
 
 local function set_pos2(name, pos)
@@ -106,7 +106,7 @@ local function set_pos2(name, pos)
 	pos = vector.round(pos)
 	worldedit.pos2[name] = pos
 	worldedit.mark_pos2(name)
-	worldedit.player_notify(name, S("position @1 set to @2", 2, minetest.pos_to_string(pos)), "ok")
+	worldedit.player_notify(S("position @1 set to @2", 2, minetest.pos_to_string(pos)), "ok")
 end
 
 worldedit.register_command("pos1", {
@@ -115,7 +115,7 @@ worldedit.register_command("pos1", {
 	category = S("Region operations"),
 	privs = {worldedit=true},
 	func = function(name)
-		local player = minetest.get_player_by_name(name)
+		local player = minetest.localplayer
 		if not player then return end
 		set_pos1(name, player:get_pos())
 	end,
@@ -127,7 +127,7 @@ worldedit.register_command("pos2", {
 	category = S("Region operations"),
 	privs = {worldedit=true},
 	func = function(name)
-		local player = minetest.get_player_by_name(name)
+		local player = minetest.localplayer
 		if not player then return end
 		set_pos2(name, player:get_pos())
 	end,
@@ -169,7 +169,7 @@ worldedit.register_command("p", {
 			end
 		end
 		if msg then
-			worldedit.player_notify(name, msg, "info")
+			worldedit.player_notify(msg, "info")
 		end
 	end,
 })
@@ -230,7 +230,7 @@ worldedit.register_command("volume", {
 
 		local volume = worldedit.volume(pos1, pos2)
 		local abs = math.abs
-		worldedit.player_notify(name, S(
+		worldedit.player_notify(S(
 			"current region has a volume of @1 nodes (@2*@3*@4)",
 			volume,
 			abs(pos2.x - pos1.x) + 1,

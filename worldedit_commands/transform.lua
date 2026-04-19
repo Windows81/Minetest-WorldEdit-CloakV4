@@ -86,7 +86,7 @@ worldedit.register_command("stack", {
 		local pos1, pos2 = worldedit.pos1[name], worldedit.pos2[name]
 		local count = worldedit.volume(pos1, pos2) * math.abs(repetitions)
 		worldedit.stack(pos1, pos2, axis, repetitions, function()
-			worldedit.player_notify(name, S("@1 nodes stacked", count), "ok")
+			worldedit.player_notify(S("@1 nodes stacked", count), "ok")
 		end)
 	end,
 })
@@ -116,7 +116,7 @@ worldedit.register_command("stack2", {
 		local pos1, pos2 = worldedit.pos1[name], worldedit.pos2[name]
 		local count = worldedit.volume(pos1, pos2) * repetitions
 		worldedit.stack2(pos1, pos2, offset, repetitions, function()
-			worldedit.player_notify(name, S("@1 nodes stacked", count), "ok")
+			worldedit.player_notify(S("@1 nodes stacked", count), "ok")
 		end)
 	end,
 })
@@ -173,8 +173,8 @@ worldedit.register_command("transpose", {
 	nodes_needed = check_region,
 	func = function(name, axis1, axis2)
 		local pos1, pos2 = worldedit.pos1[name], worldedit.pos2[name]
-		if axis1 == "?" then axis1 = worldedit.player_axis(name) end
-		if axis2 == "?" then axis2 = worldedit.player_axis(name) end
+		if axis1 == "?" then axis1 = worldedit.player_axis() end
+		if axis2 == "?" then axis2 = worldedit.player_axis() end
 		local count
 		count, pos1, pos2 = worldedit.transpose(pos1, pos2, axis1, axis2)
 
@@ -271,4 +271,3 @@ worldedit.register_command("orient", {
 		return true, S("@1 nodes oriented", count)
 	end,
 })
-

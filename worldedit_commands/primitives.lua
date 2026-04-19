@@ -165,7 +165,7 @@ worldedit.register_command("hollowcylinder", {
 	func = function(name, axis, length, radius1, radius2, node)
 		if axis == "?" then
 			local sign
-			axis, sign = worldedit.player_axis(name)
+			axis, sign = worldedit.player_axis()
 			length = length * sign
 		end
 		local count = worldedit.cylinder(worldedit.pos1[name], axis, length, radius1, radius2, node, true)
@@ -187,7 +187,7 @@ worldedit.register_command("cylinder", {
 	func = function(name, axis, length, radius1, radius2, node)
 		if axis == "?" then
 			local sign
-			axis, sign = worldedit.player_axis(name)
+			axis, sign = worldedit.player_axis()
 			length = length * sign
 		end
 		local count = worldedit.cylinder(worldedit.pos1[name], axis, length, radius1, radius2, node)
@@ -220,7 +220,7 @@ worldedit.register_command("hollowpyramid", {
 	func = function(name, axis, height, node)
 		if axis == "?" then
 			local sign
-			axis, sign = worldedit.player_axis(name)
+			axis, sign = worldedit.player_axis()
 			height = height * sign
 		end
 		local count = worldedit.pyramid(worldedit.pos1[name], axis, height, node, true)
@@ -241,7 +241,7 @@ worldedit.register_command("pyramid", {
 	func = function(name, axis, height, node)
 		if axis == "?" then
 			local sign
-			axis, sign = worldedit.player_axis(name)
+			axis, sign = worldedit.player_axis()
 			height = height * sign
 		end
 		local count = worldedit.pyramid(worldedit.pos1[name], axis, height, node)

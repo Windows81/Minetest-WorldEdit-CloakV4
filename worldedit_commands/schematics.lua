@@ -26,7 +26,7 @@ local function open_schematic(name, param)
 		end
 	end
 	if err then
-		worldedit.player_notify(name, S("Could not open file \"@1\"", param), "error")
+		worldedit.player_notify(S("Could not open file \"@1\"", param), "error")
 		return
 	end
 	local value = file:read("*a")
@@ -34,10 +34,10 @@ local function open_schematic(name, param)
 
 	local version = worldedit.read_header(value)
 	if version == nil or version == 0 then
-		worldedit.player_notify(name, S("Invalid file format!"), "error")
+		worldedit.player_notify(S("Invalid file format!"), "error")
 		return
 	elseif version > worldedit.LATEST_SERIALIZATION_VERSION then
-		worldedit.player_notify(name, S("Schematic was created with a newer version of WorldEdit."), "error")
+		worldedit.player_notify(S("Schematic was created with a newer version of WorldEdit."), "error")
 		return
 	end
 
@@ -247,10 +247,10 @@ worldedit.register_command("mtschemprob", {
 		if param == "start" then --start probability setting
 			worldedit.set_pos[name] = "prob"
 			worldedit.prob_list[name] = {}
-			worldedit.player_notify(name, S("select Minetest schematic probability values by punching nodes"), "info")
+			worldedit.player_notify(S("select Minetest schematic probability values by punching nodes"), "info")
 		elseif param == "finish" then --finish probability setting
 			worldedit.set_pos[name] = nil
-			worldedit.player_notify(name, S("finished Minetest schematic probability selection"), "info")
+			worldedit.player_notify(S("finished Minetest schematic probability selection"), "info")
 		elseif param == "get" then --get all nodes that had probabilities set on them
 			local text = ""
 			local problist = worldedit.prob_list[name]
@@ -261,12 +261,12 @@ worldedit.register_command("mtschemprob", {
 				local prob = math.floor(((v.prob / 256) * 100) * 100 + 0.5) / 100
 				text = text .. minetest.pos_to_string(v.pos) .. ": " .. prob .. "% | "
 			end
-			worldedit.player_notify(name, S("currently set node probabilities:") .. "\n" .. text, "info")
+			worldedit.player_notify(S("currently set node probabilities:") .. "\n" .. text, "info")
 		end
 	end,
 })
 
-minetest.register_on_player_receive_fields(function(player, formname, fields)
+minetest.register_on_formspec_input(function(player, formname, fields)
 	if formname == "prob_val_enter" then
 		local name = player:get_player_name()
 		local problist = worldedit.prob_list[name]
@@ -275,10 +275,9 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		end
 		local e = {pos=worldedit.prob_pos[name], prob=tonumber(fields.text)}
 		if e.pos == nil or e.prob == nil or e.prob < 0 or e.prob > 256 then
-			worldedit.player_notify(name, S("invalid node probability given, not saved"), "error")
+			worldedit.player_notify(S("invalid node probability given, not saved"), "error")
 			return
 		end
 		problist[#problist+1] = e
 	end
 end)
-
